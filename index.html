@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cloud Lab Record</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Serif:wght@600&display=swap">
+<style>
+/* Layout: sticky experiment tabs over a single reading column; each experiment is a numbered record (x.1 to x.11) */
+:root{
+  --bg:#f7f8fa; --surface:#ffffff; --fg:#1b2330; --muted:#5b6678; --line:#dde2ea;
+  --accent:#1f5fbf; --accent-soft:#e6eefb; --code-bg:#eef1f5; --note-bg:#fff7e0; --note-line:#e3c45a;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-head:"IBM Plex Serif",Georgia,serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12161d; --surface:#1a202a; --fg:#e4e9f1; --muted:#9aa5b8; --line:#2c3543;
+  --accent:#7fb0ff; --accent-soft:#1d2a40; --code-bg:#0e1218; --note-bg:#2a2412; --note-line:#6e5c1c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161d; --surface:#1a202a; --fg:#e4e9f1; --muted:#9aa5b8; --line:#2c3543;
+  --accent:#7fb0ff; --accent-soft:#1d2a40; --code-bg:#0e1218; --note-bg:#2a2412; --note-line:#6e5c1c; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.6;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:10}
+.wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{background:var(--surface);border-bottom:1px solid var(--line)}
+header.top .wrap{padding-block:28px 20px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-family:var(--font-head);font-size:clamp(26px,4.5vw,34px);line-height:1.2;margin:0 0 8px;text-wrap:balance}
+.sub{color:var(--muted);margin:0;max-width:60ch}
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--surface);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:8px;overflow-x:auto;padding-block:10px}
+nav.tabs a{flex:none;text-decoration:none;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font-size:14px;font-weight:500;white-space:nowrap}
+nav.tabs a:hover{border-color:var(--accent)}
+nav.tabs a:focus-visible,.copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav.tabs a[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+main{padding-block:28px 56px}
+.exp>h2{font-family:var(--font-head);font-size:clamp(22px,3.6vw,28px);line-height:1.25;margin:0 0 24px;text-wrap:balance}
+.exp>h2 span{display:block;font-family:var(--font-body);font-weight:500;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.exp section{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px 20px;margin-bottom:14px;min-width:0}
+.exp h3{font-size:16px;margin:0 0 10px;display:flex;gap:10px;align-items:baseline}
+.exp h3 b{font-family:var(--font-mono);font-weight:500;font-size:13px;color:var(--accent);background:var(--accent-soft);padding:2px 7px;border-radius:4px}
+.exp h4{font-size:14px;margin:16px 0 6px}
+p{margin:0 0 10px}
+ul,ol{margin:0 0 10px;padding-left:22px}
+li{margin-bottom:4px}
+li>ul,li>ol{margin-top:4px}
+code{font-family:var(--font-mono);font-size:.88em;background:var(--code-bg);padding:1px 5px;border-radius:3px}
+.codebox{position:relative;margin:8px 0 12px}
+pre{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-family:var(--font-mono);font-size:13px;line-height:1.5}
+pre code{background:none;padding:0;font-size:inherit}
+.codebox .label{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:0 0 4px}
+.copy{position:absolute;top:26px;right:8px;font:500 12px var(--font-body);color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:3px 8px;cursor:pointer}
+.codebox:not(:has(.label)) .copy{top:8px}
+.copy:hover{border-color:var(--accent)}
+.tablewrap{overflow-x:auto;margin:6px 0 10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:8px 10px}
+th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td:first-child{font-weight:500;white-space:nowrap}
+.note{background:var(--note-bg);border:1px solid var(--note-line);border-radius:6px;padding:10px 12px;font-size:14px;margin:10px 0 0}
+.fig{border:1.5px dashed var(--line);border-radius:6px;color:var(--muted);font-size:13px;padding:14px;text-align:center;margin:10px 0 0}
+.qa p{margin-bottom:12px}
+.student{color:var(--muted);font-style:italic}
+.theory h3 b{background:var(--accent);color:var(--surface)}
+.theory .qtext{font-weight:600;margin-bottom:12px}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding-block:20px}
+@media (max-width:520px){.exp section{padding:14px}td:first-child{white-space:normal}}
+@media (prefers-reduced-motion:no-preference){nav.tabs a{transition:border-color .15s,background .15s}}
+</style>
+
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <p class="eyebrow">CSE &middot; 2026</p>
+  <h1>Cloud Computing Laboratory Record</h1>
+  <p class="sub">Write-up for Experiments 1, 2, 3, 4 and 6: aim to viva questions, plus the short theory answer for each. Replace each dashed box with your own screenshot and record your own results.</p>
+</div></header>
+
+<nav class="tabs" aria-label="Experiments"><div class="wrap">
+  <a href="#exp1">Exp 1</a><a href="#exp2">Exp 2</a><a href="#exp3">Exp 3</a><a href="#exp4">Exp 4</a><a href="#exp6">Exp 6</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- ============ EXPERIMENT 1 ============ -->
+<article class="exp" id="exp1" data-exp>
+<h2><span>Experiment 1</span>Install VirtualBox and Create Linux Virtual Machines on Windows</h2>
+
+<section><h3><b>1.1</b>Aim</h3>
+<p>To install Oracle VM VirtualBox on Windows, create a VM with Ubuntu Linux, and import an OpenNebula sandbox VM.</p></section>
+
+<section><h3><b>1.2</b>Learning Objectives</h3>
+<ul>
+<li>Explain virtualization and why it underpins cloud computing.</li>
+<li>Install a Type-2 hypervisor and create a VM with suitable CPU, memory and disk.</li>
+<li>Attach an ISO and install a guest OS; import an .ova appliance.</li>
+</ul></section>
+
+<section><h3><b>1.3</b>Software and Hardware Requirements</h3>
+<ul>
+<li><strong>Host:</strong> Windows 7/8/10/11 (64-bit), 4 GB RAM (8 GB recommended), 30 GB free disk, VT-x/AMD-V enabled.</li>
+<li><strong>Software:</strong> VirtualBox 7.x, Ubuntu Desktop ISO (22.04/24.04 LTS), OpenNebula Sandbox .ova (~750 MB, from the lab).</li>
+</ul></section>
+
+<section><h3><b>1.4</b>Introduction and Theoretical Background</h3>
+<p>Virtualization runs several isolated virtual computers on one physical machine, using a hypervisor to share CPU, memory, disk and network. VirtualBox is a Type-2 hypervisor (runs on a host OS); Type-1 hypervisors (Xen, KVM, ESXi, Hyper-V) run on bare metal in data centres. OpenNebula is an open-source cloud platform managed through the Sunstone web interface.</p></section>
+
+<section><h3><b>1.5</b>Important Concepts</h3>
+<div class="tablewrap"><table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>Host / Guest OS</td><td>OS on the physical machine / OS inside the VM</td></tr>
+<tr><td>Hypervisor</td><td>Software that creates and runs VMs (Type-1 or Type-2)</td></tr>
+<tr><td>ISO</td><td>Image of an installation disc, attached as a virtual DVD</td></tr>
+<tr><td>VDI</td><td>VirtualBox virtual disk format; dynamically allocated disks grow as used</td></tr>
+<tr><td>OVA/OVF</td><td>Portable VM package for import</td></tr>
+<tr><td>NAT</td><td>Default network mode; VM reaches the internet through the host</td></tr>
+</table></div></section>
+
+<section><h3><b>1.6</b>Step-by-Step Procedure</h3>
+<h4>Part A: Install VirtualBox</h4>
+<ol>
+<li>Enable virtualization in BIOS/UEFI (check in Task Manager &rarr; Performance &rarr; CPU).</li>
+<li>Download the Windows installer from virtualbox.org, run it, accept defaults and click Install, then Finish.</li>
+</ol>
+<h4>Part B: Create a VM and install Ubuntu</h4>
+<ol>
+<li>Click New, name it Ubuntu (type Linux, Ubuntu 64-bit); give 2048 MB+ RAM and 2 CPUs.</li>
+<li>Create a VDI, dynamically allocated disk of 25 GB or more.</li>
+<li>Settings &rarr; Storage: attach the Ubuntu ISO to the empty optical drive.</li>
+<li>Start the VM, choose Install Ubuntu, keep Erase disk (this affects only the virtual disk), set time zone, user name and password.</li>
+<li>Restart; if the installer reappears, remove the ISO. Log in.</li>
+</ol>
+<h4>Part C: Import the OpenNebula sandbox</h4>
+<ol>
+<li>File &rarr; Import Appliance &rarr; <code>OpenNebula-Sandbox-5.0.ova</code>; set USB 1.1 (OHCI) if USB errors occur.</li>
+<li>Start the VM (sandbox login <code>root</code> / <code>opennebula</code>; lab defaults only).</li>
+<li>Open <code>http://localhost:9869</code> and log in as <code>oneadmin</code>.</li>
+<li>Instances &rarr; VMs &rarr; +, pick a template (e.g. ttylinux), set name, instances, CPU/memory, then Create. Status goes PENDING &rarr; RUNNING.</li>
+</ol>
+<div class="fig">Figures 1.1 to 1.5: download page, Create VM dialog, ISO attached, Ubuntu desktop, Sunstone login. Insert your own screenshots.</div></section>
+
+<section><h3><b>1.7</b>Commands, Configurations, and Source Code</h3>
+<div class="codebox"><pre><code>:: Windows host
+cd "C:\Program Files\Oracle\VirtualBox"
+VBoxManage --version
+VBoxManage list vms
+
+# Ubuntu guest
+lsb_release -a
+uname -a
+free -h
+df -h /</code></pre><button class="copy" type="button">Copy</button></div></section>
+
+<section><h3><b>1.8</b>Expected Output</h3>
+<p>VirtualBox Manager lists the Ubuntu VM as Running; the Ubuntu desktop appears and <code>lsb_release -a</code> prints the release; Sunstone lists the created VMs.</p>
+<div class="fig">Figure 1.6: VirtualBox Manager with the Ubuntu VM Running. Insert your own screenshot.</div></section>
+
+<section><h3><b>1.9</b>Result</h3>
+<p>VirtualBox was installed, an Ubuntu VM was created, and the OpenNebula sandbox was imported to create VMs. <span class="student">(Student: record your own observations and date.)</span></p></section>
+
+<section><h3><b>1.10</b>Precautions</h3>
+<ul>
+<li>For a "VT-x not available" error, enable virtualization in BIOS and turn off Hyper-V if it conflicts.</li>
+<li>Keep RAM in the green zone; choose Erase disk only inside the VM installer.</li>
+<li>Keep 30 GB free on the host before creating a 25 GB disk.</li>
+</ul></section>
+
+<section class="qa"><h3><b>1.11</b>Viva Questions and Answers</h3>
+<p><strong>Q1. What is a hypervisor? Name its types.</strong><br>Software that creates and manages VMs; Type-1 (bare metal, e.g. KVM, ESXi) and Type-2 (hosted, e.g. VirtualBox).</p>
+<p><strong>Q2. What is an ISO file used for here?</strong><br>It is an image of an installation disc, attached as a virtual DVD to install the guest OS.</p>
+<p><strong>Q3. Dynamic vs fixed disk?</strong><br>A dynamic disk grows as data is written; a fixed disk reserves its full size and is slightly faster.</p></section>
+
+<section class="theory"><h3><b>Theory</b>Set 1, Question 2</h3>
+<p class="qtext">Define virtualization. Differentiate between Type-1 (bare-metal) and Type-2 (hosted) hypervisors.</p>
+<p><strong>Virtualization:</strong> Virtualization is the technique of creating software-based (virtual) versions of physical computing resources, such as servers, storage and networks, so that multiple isolated virtual machines (VMs) with independent operating systems can run simultaneously on a single physical host.</p>
+<div class="tablewrap"><table>
+<tr><th>Feature</th><th>Type-1 (Bare-Metal) Hypervisor</th><th>Type-2 (Hosted) Hypervisor</th></tr>
+<tr><td>Architecture</td><td>Runs directly on the physical host hardware without an underlying host OS.</td><td>Runs as a software application on top of an existing host operating system.</td></tr>
+<tr><td>Use Case &amp; Examples</td><td>High efficiency for enterprise data centers (e.g., Xen, KVM, VMware ESXi, Hyper-V).</td><td>Used for desktop testing and development (e.g., Oracle VirtualBox, VMware Workstation).</td></tr>
+</table></div></section>
+</article>
+
+<!-- ============ EXPERIMENT 2 ============ -->
+<article class="exp" id="exp2" data-exp>
+<h2><span>Experiment 2</span>Install a C Compiler in the Virtual Machine and Execute Simple Programs</h2>
+
+<section><h3><b>2.1</b>Aim</h3>
+<p>To install GCC in the Ubuntu VM from Experiment 1, then write, compile and run simple C programs.</p></section>
+
+<section><h3><b>2.2</b>Learning Objectives</h3>
+<ul>
+<li>Install software with the apt package manager.</li>
+<li>Write, compile (<code>gcc</code>) and run a C program.</li>
+<li>Understand a VM as an on-demand development machine (IaaS).</li>
+</ul></section>
+
+<section><h3><b>2.3</b>Software and Hardware Requirements</h3>
+<ul>
+<li>Ubuntu VM from Experiment 1 (1 to 2 CPUs, 2 GB RAM) with internet access and a sudo-capable account.</li>
+<li>GCC, a text editor (gedit or nano) and Terminal.</li>
+</ul></section>
+
+<section><h3><b>2.4</b>Introduction and Theoretical Background</h3>
+<p>A compiler translates high-level source code into machine code. GCC is the standard open-source C compiler on Linux, installed via <code>apt</code> from online repositories. Installing a compiler in a VM illustrates Infrastructure as a Service: the provider supplies a VM and the user installs and manages the software.</p></section>
+
+<section><h3><b>2.5</b>Important Concepts</h3>
+<div class="tablewrap"><table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>apt / apt-get</td><td>Installs, updates and removes software on Ubuntu</td></tr>
+<tr><td>sudo</td><td>Runs a command with administrator rights</td></tr>
+<tr><td>gcc file.c</td><td>Compiles to <code>a.out</code> unless <code>-o name</code> is given</td></tr>
+<tr><td>-Wall</td><td>Enables common warnings</td></tr>
+<tr><td>./</td><td>Runs a program from the current directory</td></tr>
+</table></div></section>
+
+<section><h3><b>2.6</b>Step-by-Step Procedure</h3>
+<ol>
+<li>Start the Ubuntu VM, log in and open Terminal (Ctrl+Alt+T).</li>
+<li>Update the package list and install GCC; check with <code>gcc --version</code>.</li>
+<li>Create <code>~/cprograms</code> and write each program with gedit/nano.</li>
+<li>Compile with <code>gcc -Wall -o name name.c</code>; run with <code>./name</code> and type the input.</li>
+<li>Repeat for the factorial, even/odd and addition programs.</li>
+</ol>
+<div class="fig">Figures 2.1 to 2.3: GCC install, compile and run output. Insert your own screenshots.</div></section>
+
+<section><h3><b>2.7</b>Commands, Configurations, and Source Code</h3>
+<div class="codebox"><pre><code>sudo apt-get update
+sudo apt-get install gcc
+gcc --version</code></pre><button class="copy" type="button">Copy</button></div>
+
+<div class="codebox"><p class="label">fact.c (factorial)</p><pre><code>#include &lt;stdio.h&gt;
+int main(void)
+{
+    int n, i = 1;
+    unsigned long long fact = 1;
+    printf("Enter a positive integer: ");
+    scanf("%d", &amp;n);
+    while (i &lt;= n) { fact *= i; i++; }
+    printf("The factorial of %d is %llu\n", n, fact);
+    return 0;
+}</code></pre><button class="copy" type="button">Copy</button></div>
+
+<div class="codebox"><p class="label">evenodd.c</p><pre><code>#include &lt;stdio.h&gt;
+int main(void)
+{
+    int a;
+    printf("Enter the number to find Even or Not: ");
+    scanf("%d", &amp;a);
+    if (a % 2 == 0) printf("The entered number is Even\n");
+    else printf("The entered number is Odd\n");
+    return 0;
+}</code></pre><button class="copy" type="button">Copy</button></div>
+
+<div class="codebox"><p class="label">add.c</p><pre><code>#include &lt;stdio.h&gt;
+int main(void)
+{
+    int a, b;
+    printf("Enter two numbers:\n");
+    scanf("%d %d", &amp;a, &amp;b);
+    printf("The addition of a and b: %d\n", a + b);
+    return 0;
+}</code></pre><button class="copy" type="button">Copy</button></div>
+
+<div class="codebox"><p class="label">Compile and run</p><pre><code>gcc -Wall -o fact fact.c &amp;&amp; ./fact
+gcc -Wall -o evenodd evenodd.c &amp;&amp; ./evenodd
+gcc -Wall -o add add.c &amp;&amp; ./add</code></pre><button class="copy" type="button">Copy</button></div>
+
+<p class="note">The original manual used <code>void main()</code>; the standard <code>int main(void)</code> is used here, and Turbo C headers such as <code>&lt;conio.h&gt;</code> must be avoided. Verified: the three programs compiled without warnings under GCC 13.3.0 on Ubuntu 24.04 (not inside VirtualBox).</p></section>
+
+<section><h3><b>2.8</b>Expected Output</h3>
+<div class="codebox"><pre><code>$ echo 3 | ./fact
+Enter a positive integer: The factorial of 3 is 6
+$ echo 7 | ./evenodd
+Enter the number to find Even or Not: The entered number is Odd
+$ printf "65\n23\n" | ./add
+Enter two numbers:
+The addition of a and b: 88</code></pre></div>
+<p>In your own run the typed number appears after the prompt; your screenshot should show the compile command, run command, input and result.</p></section>
+
+<section><h3><b>2.9</b>Result</h3>
+<p>GCC was installed in the Ubuntu VM and the factorial, even/odd and addition programs were compiled and run successfully. <span class="student">(Student: confirm with your own run.)</span></p></section>
+
+<section><h3><b>2.10</b>Precautions</h3>
+<ul>
+<li>Use <code>&amp;</code> in <code>scanf</code>; Linux file names are case-sensitive.</li>
+<li><code>gcc: command not found</code> means GCC is missing or the VM has no internet.</li>
+<li>Factorial overflows <code>unsigned long long</code> above 20!.</li>
+</ul></section>
+
+<section class="qa"><h3><b>2.11</b>Viva Questions and Answers</h3>
+<p><strong>Q1. What does <code>sudo apt-get update</code> do?</strong><br>It refreshes the package list from the repositories; it does not upgrade packages.</p>
+<p><strong>Q2. Default executable name from <code>gcc file.c</code>?</strong><br><code>a.out</code>.</p>
+<p><strong>Q3. Why <code>./a.out</code> and not <code>a.out</code>?</strong><br>The current directory is not in the shell's search path, so <code>./</code> is needed.</p></section>
+
+<section class="theory"><h3><b>Theory</b>Set 2, Question 2</h3>
+<p class="qtext">How does using a VM as a development machine illustrate IaaS? What is the purpose of <code>sudo apt-get update</code>?</p>
+<p><strong>IaaS illustration:</strong> In Infrastructure as a Service (IaaS), the provider supplies virtualized computing hardware (CPU, RAM, disk and network), while the user retains full control over the guest operating system, compilers and applications. Provisioning an Ubuntu VM on demand, installing GCC, and terminating it afterward directly mirrors cloud IaaS usage.</p>
+<p><strong>Purpose of <code>sudo apt-get update</code>:</strong> It runs with root privileges (<code>sudo</code>) to download and refresh the local index of available software packages and version metadata from configured online repositories. It updates the package list rather than upgrading installed software.</p></section>
+</article>
+
+<!-- ============ EXPERIMENT 3 ============ -->
+<article class="exp" id="exp3" data-exp>
+<h2><span>Experiment 3</span>Install Google App Engine and Create a Hello World Web Application using Java</h2>
+
+<section><h3><b>3.1</b>Aim</h3>
+<p>To install the Google Cloud SDK with the App Engine Java component, create a Hello World servlet in Eclipse, run it on the local dev server, and understand deployment to Google App Engine.</p></section>
+
+<section><h3><b>3.2</b>Learning Objectives</h3>
+<ul>
+<li>Describe Google App Engine (GAE) as a PaaS offering.</li>
+<li>Install and initialise the Cloud SDK (<code>gcloud</code>).</li>
+<li>Build, run locally and deploy a Java servlet web project.</li>
+</ul></section>
+
+<section><h3><b>3.3</b>Software and Hardware Requirements</h3>
+<ul>
+<li>Windows, Linux or macOS (64-bit), 4 GB RAM; JDK 11 or newer.</li>
+<li>Google Cloud SDK with <code>app-engine-java</code>; Eclipse IDE for Enterprise Java (Maven support); a browser.</li>
+<li>A Google account; deployment also needs a billing-enabled Cloud project (local run does not).</li>
+</ul></section>
+
+<section><h3><b>3.4</b>Introduction and Theoretical Background</h3>
+<p>Google App Engine is a Platform as a Service: the developer supplies code and configuration, while Google provides servers, runtime, load balancing and automatic scaling. A Java app on the standard environment is a servlet application packaged as a WAR, configured by <code>web.xml</code> and <code>appengine-web.xml</code>.</p></section>
+
+<section><h3><b>3.5</b>Important Concepts</h3>
+<div class="tablewrap"><table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>PaaS</td><td>Provider manages infrastructure and runtime; user manages code and data</td></tr>
+<tr><td>Servlet</td><td>Java class handling HTTP requests (<code>doGet</code>, <code>doPost</code>)</td></tr>
+<tr><td>appengine-web.xml</td><td>App Engine settings (runtime, scaling)</td></tr>
+<tr><td>web.xml</td><td>Standard web app descriptor (mappings, welcome pages)</td></tr>
+<tr><td>gcloud</td><td>Cloud command-line tool; <code>gcloud init</code> sets account and project</td></tr>
+<tr><td>Dev server</td><td>Local App Engine at <code>http://localhost:8080</code></td></tr>
+</table></div></section>
+
+<section><h3><b>3.6</b>Step-by-Step Procedure</h3>
+<h4>Part A: Install the SDK</h4>
+<ol>
+<li>Download and run the Cloud SDK installer; keep "Run gcloud init" selected.</li>
+<li>Sign in with your Google account and pick or create a project.</li>
+<li>Install the Java component: <code>gcloud components install app-engine-java</code>.</li>
+</ol>
+<h4>Part B: Create the project in Eclipse</h4>
+<ol>
+<li>Install Google Cloud Tools for Eclipse from Help &rarr; Eclipse Marketplace.</li>
+<li>Create New Project &rarr; Google App Engine Standard Java Project (e.g. HelloAppEngine, package <code>com.pack</code>).</li>
+<li>Replace the generated servlet and <code>index.html</code> with the code below; check both XML files exist in WEB-INF.</li>
+</ol>
+<h4>Part C: Run locally</h4>
+<ol>
+<li>Right-click the project &rarr; Run As &rarr; App Engine.</li>
+<li>Open <code>http://localhost:8080</code>, then click the servlet link (<code>http://localhost:8080/hello</code>).</li>
+</ol>
+<h4>Part D: Deploy (optional, needs billing)</h4>
+<p>Use Google Cloud Platform &rarr; Deploy to App Engine Standard, or the command line; then open the appspot.com URL or run <code>gcloud app browse</code>.</p>
+<div class="fig">Figures 3.1 to 3.3: Eclipse project wizard, project structure, servlet output. Insert your own screenshots.</div></section>
+
+<section><h3><b>3.7</b>Commands, Configurations, and Source Code</h3>
+<div class="codebox"><p class="label">HelloAppEngine.java</p><pre><code>package com.pack;
+
+import java.io.IOException;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.*;
+
+@WebServlet(name = "HelloAppEngine", urlPatterns = {"/hello"})
+public class HelloAppEngine extends HttpServlet {
+    @Override
+    public void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+        response.setContentType("text/plain");
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().print("Hello App Engine!\r\n");
+    }
+}</code></pre><button class="copy" type="button">Copy</button></div>
+
+<div class="codebox"><p class="label">index.html</p><pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;&lt;meta charset="UTF-8" /&gt;&lt;title&gt;Hello App Engine&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;Hello App Engine!&lt;/h1&gt;
+  &lt;p&gt;&lt;b&gt;Available Servlets:&lt;/b&gt; &lt;a href="/hello"&gt;The servlet&lt;/a&gt;&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre><button class="copy" type="button">Copy</button></div>
+
+<div class="codebox"><p class="label">appengine-web.xml</p><pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;appengine-web-app xmlns="http://appengine.google.com/ns/1.0"&gt;
+  &lt;runtime&gt;java17&lt;/runtime&gt;
+  &lt;threadsafe&gt;true&lt;/threadsafe&gt;
+&lt;/appengine-web-app&gt;</code></pre><button class="copy" type="button">Copy</button></div>
+
+<div class="codebox"><p class="label">web.xml</p><pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;web-app xmlns="http://xmlns.jcp.org/xml/ns/javaee" version="3.1"&gt;
+  &lt;welcome-file-list&gt;&lt;welcome-file&gt;index.html&lt;/welcome-file&gt;&lt;/welcome-file-list&gt;
+&lt;/web-app&gt;</code></pre><button class="copy" type="button">Copy</button></div>
+
+<div class="codebox"><p class="label">Command line deploy</p><pre><code>gcloud init
+gcloud components install app-engine-java
+mvn clean package
+gcloud app deploy
+gcloud app browse</code></pre><button class="copy" type="button">Copy</button></div>
+
+<p class="note">The original had a stray <code>=</code> in <code>setContentType("=text/plain")</code>; it is corrected. Use <code>java11</code> if your project targets Java 11, and <code>jakarta.servlet</code> if your runtime uses Jakarta.</p></section>
+
+<section><h3><b>3.8</b>Expected Output</h3>
+<ul>
+<li><code>http://localhost:8080/</code> shows the heading "Hello App Engine!" and a link "The servlet".</li>
+<li><code>http://localhost:8080/hello</code> shows the text "Hello App Engine!".</li>
+<li>After deployment the same pages open at the public appspot.com address.</li>
+</ul></section>
+
+<section><h3><b>3.9</b>Result</h3>
+<p>The Cloud SDK and App Engine Java component were installed, a Hello World servlet was created in Eclipse and run on the local dev server (and optionally deployed). <span class="student">(Student: record your own run.)</span></p></section>
+
+<section><h3><b>3.10</b>Precautions</h3>
+<ul>
+<li>Install a JDK (not only a JRE) and match the runtime in <code>appengine-web.xml</code> to your Java version.</li>
+<li>If port 8080 is busy, stop the other program or change the port.</li>
+<li>Deployment can create billable resources; delete test versions afterwards.</li>
+</ul></section>
+
+<section class="qa"><h3><b>3.11</b>Viva Questions and Answers</h3>
+<p><strong>Q1. What is Google App Engine?</strong><br>A fully managed PaaS for building and hosting web apps; it handles servers, scaling and load balancing.</p>
+<p><strong>Q2. Differentiate IaaS, PaaS and SaaS.</strong><br>IaaS gives virtual hardware (Amazon EC2), PaaS a runtime platform (App Engine), SaaS finished software (Gmail).</p>
+<p><strong>Q3. Purpose of appengine-web.xml?</strong><br>It holds App Engine specific settings such as runtime and scaling.</p></section>
+
+<section class="theory"><h3><b>Theory</b>Set 3, Question 2</h3>
+<p class="qtext">Why is Google App Engine classified as PaaS? State the roles of <code>web.xml</code> and <code>appengine-web.xml</code>.</p>
+<p><strong>GAE as PaaS:</strong> Google App Engine (GAE) is a Platform as a Service because the developer provides only the application source code and configuration, while Google automatically manages the underlying servers, OS, runtime environment, load balancing and auto-scaling.</p>
+<p><strong>Role of <code>web.xml</code>:</strong> The standard Java EE deployment descriptor that defines servlets, URL mappings, filters and welcome-file lists for the web application.</p>
+<p><strong>Role of <code>appengine-web.xml</code>:</strong> The App Engine-specific configuration file that specifies the target Java runtime version (e.g., <code>java17</code>), thread-safety settings, scaling parameters and system properties.</p></section>
+</article>
+
+<!-- ============ EXPERIMENT 4 ============ -->
+<article class="exp" id="exp4" data-exp>
+<h2><span>Experiment 4</span>Create a Web Application using Python on Google App Engine and Launch it using GAE Launcher</h2>
+
+<section><h3><b>4.1</b>Aim</h3>
+<p>To create a Python Post Office Finder web app for Google App Engine, run it on the local dev server, and launch a basic app with the GAE Launcher while observing logs and common errors.</p></section>
+
+<section><h3><b>4.2</b>Learning Objectives</h3>
+<ul>
+<li>Create an App Engine Python app: a handler script and <code>app.yaml</code>.</li>
+<li>Use HTML templates, validate input and call an external REST API.</li>
+<li>Start, stop, browse and read logs of an app; fix typical <code>app.yaml</code> and Python errors.</li>
+</ul></section>
+
+<section><h3><b>4.3</b>Software and Hardware Requirements</h3>
+<ul>
+<li>Python 3.9+ for the modern version (Part C); Python 2.7 for the legacy Parts A and B (no longer supported).</li>
+<li>Google Cloud SDK (<code>dev_appserver.py</code> legacy, <code>gcloud</code> modern); legacy GAE Launcher exists only in old SDKs.</li>
+<li>A text editor, a browser, and internet access (the app calls <code>https://api.postalpincode.in/</code>).</li>
+</ul></section>
+
+<section><h3><b>4.4</b>Introduction and Theoretical Background</h3>
+<p>An App Engine Python app consists of source code and an <code>app.yaml</code> that names the runtime and maps URLs to scripts. The legacy environment uses webapp2; the modern one accepts any WSGI framework such as Flask. The GAE Launcher was a desktop tool to Run, Browse, view Logs and Deploy an app on port 8080; newer SDKs replace it with <code>dev_appserver.py</code> and <code>gcloud app deploy</code>. The Post Office Finder sends a six-digit PIN code to a public API and shows State, Post Office name, Block and District, or an error page.</p></section>
+
+<section><h3><b>4.5</b>Important Concepts</h3>
+<div class="tablewrap"><table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>app.yaml</td><td>Runtime, URL handlers and scaling</td></tr>
+<tr><td>Handler</td><td>Code that serves a URL (<code>get()</code>, <code>post()</code> in webapp2)</td></tr>
+<tr><td>Template</td><td>HTML with placeholders such as <code>{{ name }}</code></td></tr>
+<tr><td>REST API / JSON</td><td>Web service returning JSON, parsed with <code>json.loads</code></td></tr>
+<tr><td>Traceback</td><td>Python error report pointing to the faulty line</td></tr>
+<tr><td>WSGI</td><td>Standard interface between Python apps and web servers</td></tr>
+</table></div></section>
+
+<section><h3><b>4.6</b>Step-by-Step Procedure</h3>
+<h4>Part A: Post Office Finder (legacy Python 2.7 / webapp2)</h4>
+<ol>
+<li>Install Python 2.7 and the Cloud SDK; create a project folder with <code>app.yaml</code>, <code>main.py</code>, <code>index.html</code>, <code>results.html</code>, <code>error.html</code>.</li>
+<li>Start <code>dev_appserver.py</code> on the folder and open <code>http://localhost:8080</code>.</li>
+<li>Enter a PIN code and Submit; check the result page, then try an invalid value such as <code>abc</code>.</li>
+</ol>
+<h4>Part B: Hello World with the GAE Launcher (legacy)</h4>
+<ol>
+<li>Create <code>ae-01-trivial</code> with <code>app.yaml</code> and <code>index.py</code> (type the lines; do not paste).</li>
+<li>In the Launcher: File &rarr; Add Existing Application, select the folder, click Run (green icon), then Browse.</li>
+<li>Edit <code>index.py</code> and refresh: no restart needed. Click Logs to see <code>GET / HTTP/1.1 200</code>.</li>
+<li>Add an extra space in <code>app.yaml</code> and Run: the icon turns yellow with a YAML error. A script error shows a traceback; only <code>app.yaml</code> errors need a restart.</li>
+<li>Click Stop.</li>
+</ol>
+<h4>Part C: Modern Python 3 version (recommended)</h4>
+<ol>
+<li>Create <code>postoffice3</code> with a <code>templates</code> sub-folder; add <code>main.py</code>, <code>app.yaml</code>, <code>requirements.txt</code> and the three templates.</li>
+<li>Create a virtual environment, install requirements and run <code>python main.py</code>.</li>
+<li>Test a valid and an invalid PIN at <code>http://localhost:8080</code>; deploy with <code>gcloud app deploy</code> and <code>gcloud app browse</code> (billing-enabled project).</li>
+</ol>
+<div class="fig">Figures 4.1 to 4.4: home page, result page, Launcher, Logs window. Insert your own screenshots.</div></section>
+
+<section><h3><b>4.7</b>Commands, Configurations, and Source Code</h3>
+<div class="codebox"><pre><code># Legacy dev server (Windows Cloud SDK shell)
+dev_appserver.py "D:\sem7\cloud\WebApp"
+
+# Part C
+python3 -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+python main.py</code></pre><button class="copy" type="button">Copy</button></div>
+
+<h4>Part B (legacy)</h4>
+<div class="codebox"><p class="label">app.yaml</p><pre><code>runtime: python27
+api_version: 1
+threadsafe: false
+handlers:
+- url: /.*
+  script: index.py</code></pre><button class="copy" type="button">Copy</button></div>
+<div class="codebox"><p class="label">index.py</p><pre><code>print 'Content-Type: text/plain'
+print ''
+print 'Hello there, Student'</code></pre><button class="copy" type="button">Copy</button></div>
+
+<h4>Part A (legacy, condensed)</h4>
+<div class="codebox"><p class="label">app.yaml</p><pre><code>runtime: python27
+api_version: 1
+threadsafe: true
+handlers:
+- url: /
+  script: main.app</code></pre><button class="copy" type="button">Copy</button></div>
+<div class="codebox"><p class="label">main.py</p><pre><code>import json, os, urllib
+import webapp2
+from google.appengine.ext.webapp import template
+
+API_URL = "https://api.postalpincode.in/pincode/"
+
+def render(page, values=None):
+    path = os.path.join(os.path.dirname(__file__), page)
+    return template.render(path, values or {})
+
+class MainPage(webapp2.RequestHandler):
+    def get(self):
+        self.response.out.write(render('index.html'))
+    def post(self):
+        pin = self.request.get('zipCode').strip()
+        if not pin.isnumeric() or len(pin) != 6:
+            self.response.out.write(render('index.html',
+                {"error": "Incorrect PIN code (a 6-digit number is required)"}))
+            return
+        data = json.loads(urllib.urlopen(API_URL + pin).read())
+        if data[0]['Status'] == 'Success':
+            o = data[0]['PostOffice'][0]
+            self.response.out.write(render('results.html', {
+                "post_office": o['State'], "name": o['Name'],
+                "block": o['Block'], "district": o['District']}))
+        else:
+            self.response.out.write(render('error.html'))
+
+app = webapp2.WSGIApplication([('/', MainPage)], debug=True)</code></pre><button class="copy" type="button">Copy</button></div>
+<p>In the legacy version the templates sit in the same folder as <code>main.py</code>.</p>
+
+<h4>Part C (Python 3 with Flask)</h4>
+<div class="codebox"><p class="label">main.py</p><pre><code>import json
+import urllib.request
+from flask import Flask, render_template, request
+
+app = Flask(__name__)
+API_URL = "https://api.postalpincode.in/pincode/"
+
+@app.route("/", methods=["GET", "POST"])
+def index():
+    if request.method == "GET":
+        return render_template("index.html")
+    pin = request.form.get("zipCode", "").strip()
+    if not (pin.isdigit() and len(pin) == 6):
+        return render_template("index.html",
+            error="Incorrect PIN code (a 6-digit number is required)")
+    try:
+        with urllib.request.urlopen(API_URL + pin, timeout=10) as r:
+            data = json.loads(r.read().decode("utf-8"))
+    except Exception:
+        return render_template("error.html")
+    if data and data[0].get("Status") == "Success":
+        o = data[0]["PostOffice"][0]
+        return render_template("results.html", post_office=o["State"],
+            name=o["Name"], block=o["Block"], district=o["District"])
+    return render_template("error.html")
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=8080, debug=True)</code></pre><button class="copy" type="button">Copy</button></div>
+
+<div class="codebox"><p class="label">app.yaml</p><pre><code>runtime: python312</code></pre><button class="copy" type="button">Copy</button></div>
+<div class="codebox"><p class="label">requirements.txt</p><pre><code>Flask
+gunicorn</code></pre><button class="copy" type="button">Copy</button></div>
+
+<div class="codebox"><p class="label">templates/index.html</p><pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;&lt;meta charset="UTF-8" /&gt;&lt;title&gt;Post Office Finder&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+  &lt;h2&gt;Post Office Finder Using WebApp&lt;/h2&gt;
+  &lt;form action="/" method="post"&gt;
+    Location Zip Code: &lt;input type="text" name="zipCode" /&gt;&lt;br /&gt;
+    &lt;input type="submit" value="Submit" /&gt;
+    &lt;button type="button" onclick="this.form.zipCode.value=''"&gt;Clear&lt;/button&gt;
+  &lt;/form&gt;
+  {% if error %}&lt;script&gt;alert("{{ error }}");&lt;/script&gt;{% endif %}
+&lt;/body&gt;
+&lt;/html&gt;</code></pre><button class="copy" type="button">Copy</button></div>
+
+<div class="codebox"><p class="label">templates/results.html</p><pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;&lt;meta charset="UTF-8" /&gt;&lt;title&gt;Post Office Information&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+  &lt;table&gt;
+    &lt;tr&gt;&lt;th&gt;State of Post Office :&lt;/th&gt;&lt;th&gt;{{ post_office }}&lt;/th&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th&gt;Name of Post Office :&lt;/th&gt;&lt;th&gt;{{ name }}&lt;/th&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th&gt;Block of Post Office :&lt;/th&gt;&lt;th&gt;{{ block }}&lt;/th&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th&gt;District of Post Office :&lt;/th&gt;&lt;th&gt;{{ district }}&lt;/th&gt;&lt;/tr&gt;
+  &lt;/table&gt;
+  &lt;a href="/"&gt;Back to the Home page&lt;/a&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre><button class="copy" type="button">Copy</button></div>
+
+<div class="codebox"><p class="label">templates/error.html</p><pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;&lt;meta charset="UTF-8" /&gt;&lt;title&gt;Error page&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+  &lt;h2&gt;No such PIN code exists&lt;/h2&gt;
+  &lt;a href="/"&gt;Back to the Home page&lt;/a&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre><button class="copy" type="button">Copy</button></div>
+
+<p class="note">The templates are condensed (fonts and card styling dropped). The original corrected the missing quote in the submit button, duplicate button ids, the alert showing on every load, and the Clear button submitting the form. Verified only with Flask's test client (home page and invalid PIN); the live API, Python 2.7 code and GAE Launcher were not run. The PIN API is third-party; if it fails, the error page appears.</p></section>
+
+<section><h3><b>4.8</b>Expected Output</h3>
+<ul>
+<li>Dev server log: <code>Starting module "default" running at: http://localhost:8080</code>, then <code>GET / HTTP/1.1 200</code> per page load.</li>
+<li>Home page: a card titled "Post Office Finder Using WebApp" with the PIN box and Submit / Clear buttons.</li>
+<li>Valid PIN: a green card with State, Name, Block and District (use your own area's PIN and record it).</li>
+<li>Invalid PIN: an alert asking for a 6-digit PIN, or the page "No such PIN code exists".</li>
+</ul></section>
+
+<section><h3><b>4.9</b>Result</h3>
+<p>A Python web app was created for App Engine, run and tested locally, and a basic app was started, browsed, logged and stopped using the GAE Launcher. <span class="student">(Student: record your own observations.)</span></p></section>
+
+<section><h3><b>4.10</b>Precautions</h3>
+<ul>
+<li>YAML is indentation-sensitive: use spaces, not tabs; type code rather than pasting from word processors (smart quotes break it).</li>
+<li>Do not mix Python 2 and 3 syntax (<code>print</code>, <code>urllib.urlopen</code> vs <code>urllib.request.urlopen</code>).</li>
+<li>After editing <code>app.yaml</code>, stop and restart the server.</li>
+</ul></section>
+
+<section class="qa"><h3><b>4.11</b>Viva Questions and Answers</h3>
+<p><strong>Q1. Use of app.yaml?</strong><br>It defines the runtime, URL handlers and scaling of the app.</p>
+<p><strong>Q2. Default dev server port?</strong><br>8080.</p>
+<p><strong>Q3. get() vs post()?</strong><br><code>get()</code> answers page requests; <code>post()</code> answers form submissions.</p>
+<p><strong>Q4. What does a yellow Launcher icon mean?</strong><br>The app failed to start, usually from an <code>app.yaml</code> error; check the log.</p></section>
+
+<section class="theory"><h3><b>Theory</b>Set 4, Question 2</h3>
+<p class="qtext">What is the role of <code>app.yaml</code> in Google App Engine? Differentiate between HTTP <code>GET</code> and <code>POST</code> request handlers.</p>
+<p><strong>Role of <code>app.yaml</code>:</strong> It is the primary YAML configuration file for a Python GAE application that defines the language runtime (e.g., <code>python312</code>), URL routing handlers mapping URL patterns to scripts, static file paths and scaling settings.</p>
+<p><strong>HTTP <code>GET</code> vs. <code>POST</code> handlers:</strong> A <code>GET</code> handler processes requests that retrieve or render resources (such as loading the initial HTML form page) with parameters passed via the URL query string. A <code>POST</code> handler processes form submissions or data sent inside the HTTP request body (such as submitting a PIN code for API lookup).</p></section>
+</article>
+
+<!-- ============ EXPERIMENT 6 ============ -->
+<article class="exp" id="exp6" data-exp>
+<h2><span>Experiment 6</span>Transfer Files from One Virtual Machine to Another</h2>
+
+<section><h3><b>6.1</b>Aim</h3>
+<p>To demonstrate ways of transferring files between VMs (and host and guest): shared folders with Guest Additions, clipboard / drag-and-drop, SCP over SSH, and VM migration in OpenNebula.</p></section>
+
+<section><h3><b>6.2</b>Learning Objectives</h3>
+<ul>
+<li>Install Guest Additions and create a shared folder.</li>
+<li>Choose a network mode that lets two VMs communicate.</li>
+<li>Copy files with <code>scp</code> and understand VM migration.</li>
+</ul></section>
+
+<section><h3><b>6.3</b>Software and Hardware Requirements</h3>
+<ul>
+<li>Two Ubuntu VMs in VirtualBox (clone the first); Guest Additions installed.</li>
+<li>Both VMs on Bridged, Host-only or NAT Network adapters (default NAT isolates each VM).</li>
+<li><code>openssh-server</code> and <code>openssh-client</code> for SCP; OpenNebula sandbox for migration; Windows host with 8 GB RAM.</li>
+</ul></section>
+
+<section><h3><b>6.4</b>Introduction and Theoretical Background</h3>
+<p>VMs are isolated, so data moves through special mechanisms. A shared folder maps a host folder into the guest; clipboard and drag-and-drop suit a few files; for networked VMs, SSH/SCP works as between real machines. In a cloud, a whole VM can be moved between physical hosts (VM migration) for load balancing, maintenance or energy saving; in live migration the VM keeps running while memory pages are copied to the target.</p></section>
+
+<section><h3><b>6.5</b>Important Concepts</h3>
+<div class="tablewrap"><table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>Guest Additions</td><td>Guest drivers/tools enabling shared folders, clipboard, drag-and-drop</td></tr>
+<tr><td>Machine vs transient folder</td><td>Permanent share vs one that vanishes on VM restart/shutdown</td></tr>
+<tr><td>SSH / SCP</td><td>Encrypted remote login and file copy</td></tr>
+<tr><td>VM migration</td><td>Moving a VM between physical hosts; live migration keeps it running</td></tr>
+<tr><td>NAT vs Bridged / Host-only</td><td>NAT hides VMs behind the host; Bridged joins the real LAN; Host-only is a private host-VM network</td></tr>
+</table></div></section>
+
+<section><h3><b>6.6</b>Step-by-Step Procedure</h3>
+<h4>Method 1: Shared folder</h4>
+<ol>
+<li>Create a host folder (e.g. <code>D:\CC Lab\shared</code>); in the VM choose Devices &rarr; Insert Guest Additions CD image and run the installer (commands below); restart.</li>
+<li>Settings &rarr; Shared Folders &rarr; Add: pick the path, name it <code>shared</code>, tick Auto-mount and Make Permanent.</li>
+<li>Log out and in so your user joins <code>vboxsf</code>; the folder appears as <code>/media/sf_shared</code>.</li>
+<li>Copy a file in and check it appears on Windows and in the second VM.</li>
+</ol>
+<h4>Method 2: Clipboard and drag-and-drop</h4>
+<p>Install Guest Additions in both VMs, set Settings &rarr; General &rarr; Advanced &rarr; Shared Clipboard and Drag'n'Drop to Bidirectional, then copy/paste or drag files.</p>
+<h4>Method 3: SCP over SSH</h4>
+<ol>
+<li>Set both adapters to Bridged (or Host-only / NAT Network) and start both VMs.</li>
+<li>On the receiver install the SSH server and note its IP.</li>
+<li>On the sender run <code>scp</code>, enter the password, and confirm with <code>ls -l</code> on the receiver.</li>
+</ol>
+<h4>Method 4: Migrate a VM in OpenNebula</h4>
+<ol>
+<li>Log in to <code>http://localhost:9869</code> as <code>oneadmin</code>; create a cluster and add hosts, Vnets and datastores.</li>
+<li>Infrastructure &rarr; Hosts &rarr; + to add a host.</li>
+<li>Instances &rarr; VMs &rarr; select the VM &rarr; Migrate, choose the target host and confirm.</li>
+<li>Compare the host VM lists before and after.</li>
+</ol>
+<div class="fig">Figures 6.1 to 6.3: Shared Folders dialog, Migrate window, host VM list. Insert your own screenshots.</div></section>
+
+<section><h3><b>6.7</b>Commands, Configurations, and Source Code</h3>
+<div class="codebox"><p class="label">Guest Additions (Ubuntu)</p><pre><code>sudo apt-get update
+sudo apt-get install -y build-essential dkms linux-headers-$(uname -r)
+cd /media/$USER/VBox_GAs_*
+sudo sh ./VBoxLinuxAdditions.run
+sudo usermod -aG vboxsf $USER
+sudo reboot</code></pre><button class="copy" type="button">Copy</button></div>
+
+<div class="codebox"><p class="label">Receiving VM</p><pre><code>sudo apt-get install -y openssh-server
+sudo systemctl status ssh
+ip addr show</code></pre><button class="copy" type="button">Copy</button></div>
+
+<div class="codebox"><p class="label">Sending VM</p><pre><code>scp ~/fact.c student@192.168.56.102:/home/student/
+scp -r ~/cprograms student@192.168.56.102:/home/student/
+scp student@192.168.56.102:/home/student/report.txt ~/</code></pre><button class="copy" type="button">Copy</button></div>
+
+<div class="codebox"><p class="label">Optional: password-less login</p><pre><code>ssh-keygen -t rsa -b 4096
+ssh-copy-id student@192.168.56.102</code></pre><button class="copy" type="button">Copy</button></div>
+
+<p class="note">Replace <code>student</code> and the IP with your own values. These commands were not run for the manual; take screenshots from your own session.</p></section>
+
+<section><h3><b>6.8</b>Expected Output</h3>
+<ul>
+<li>Method 1: the same files appear in the Windows folder and in <code>sf_shared</code> in both VMs.</li>
+<li>Method 3: <code>scp</code> shows file name, size and a progress bar to 100%; <code>ls -l</code> lists the file on the receiver.</li>
+<li>Method 4: the VM moves from the source host to the target host and returns to RUNNING (or shows a migration error if the target is not ready).</li>
+</ul></section>
+
+<section><h3><b>6.9</b>Result</h3>
+<p>Files were transferred between VMs using shared folders and SCP, clipboard / drag-and-drop was studied, and VM migration was carried out in OpenNebula. <span class="student">(Student: write which methods you actually performed.)</span></p></section>
+
+<section><h3><b>6.10</b>Precautions</h3>
+<ul>
+<li>Install Guest Additions first; log out and in after joining <code>vboxsf</code>.</li>
+<li>Two NAT VMs cannot reach each other: change the adapter mode.</li>
+<li>Share host folders read-only where possible; check target host resources before migrating.</li>
+</ul></section>
+
+<section class="qa"><h3><b>6.11</b>Viva Questions and Answers</h3>
+<p><strong>Q1. What are Guest Additions?</strong><br>Drivers and utilities in the guest that give shared folders, clipboard, drag-and-drop and better display.</p>
+<p><strong>Q2. Why can two NAT VMs not copy files directly?</strong><br>Each is hidden behind the host with a private address, so no route exists between them; use Bridged, Host-only or NAT Network.</p>
+<p><strong>Q3. What is VM migration?</strong><br>Moving a VM from one physical host to another for load balancing, maintenance or energy saving.</p></section>
+
+<section class="theory"><h3><b>Theory</b>Set 5, Question 2</h3>
+<p class="qtext">Why cannot two VMs in default NAT mode transfer files directly via <code>scp</code>? Briefly explain live VM migration.</p>
+<p><strong>Limitation of default NAT mode:</strong> In VirtualBox's default NAT (Network Address Translation) mode, each VM sits behind its own isolated private virtual router on the host and receives an identical private IP address (e.g., <code>10.0.2.15</code>). Because no direct network route exists between separate NAT interfaces, VMs cannot reach each other via <code>scp</code> (requiring Bridged, Host-Only or NAT Network mode instead).</p>
+<p><strong>Live VM migration:</strong> Live VM migration is the process of moving a running virtual machine from one physical host to another without shutting it down or interrupting active services. Memory pages are iteratively copied to the destination host (pre-copy) before switching execution over, enabling load balancing, hardware maintenance and energy optimization.</p></section>
+</article>
+
+</main>
+
+<footer><div class="wrap">Cloud Computing Laboratory &middot; IIIT Kota &middot; Department of CSE &middot; B.Tech VIII Semester &middot; 2026</div></footer>
+
+<script>
+(function(){
+  var exps = Array.prototype.slice.call(document.querySelectorAll('[data-exp]'));
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('nav.tabs a'));
+  function show(){
+    var id = (location.hash || '').replace('#','');
+    if (!exps.some(function(e){return e.id===id;})) id = exps[0].id;
+    exps.forEach(function(e){ e.hidden = e.id !== id; });
+    tabs.forEach(function(a){
+      if (a.getAttribute('href') === '#'+id) a.setAttribute('aria-current','true');
+      else a.removeAttribute('aria-current');
+    });
+  }
+  window.addEventListener('hashchange', function(){ show(); window.scrollTo(0,0); });
+  show();
+
+  document.querySelectorAll('.copy').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var code = btn.parentNode.querySelector('pre');
+      var text = code.innerText;
+      function done(){ btn.textContent = 'Copied'; setTimeout(function(){ btn.textContent = 'Copy'; }, 1500); }
+      function fallback(){
+        var r = document.createRange(); r.selectNodeContents(code);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        btn.textContent = 'Selected';
+        setTimeout(function(){ btn.textContent = 'Copy'; }, 1500);
+      }
+      try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>
